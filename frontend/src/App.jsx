@@ -3,6 +3,8 @@ import ScanForm from './components/ScanForm'
 import ScanProgress from './components/ScanProgress'
 import SecurityReport from './components/SecurityReport'
 
+const API_BASE = import.meta.env.VITE_API_URL || ''
+
 export default function App() {
   const [phase, setPhase]     = useState('form')
   const [scanUrl, setScanUrl] = useState('')
@@ -20,7 +22,7 @@ export default function App() {
     setPhase('scanning')
 
     try {
-      const resp = await fetch('/api/scan', {
+      const resp = await fetch(`${API_BASE}/api/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
