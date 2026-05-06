@@ -52,7 +52,24 @@ async def check_files(base_url: str, session: aiohttp.ClientSession) -> List[Fin
             url = base_url.rstrip("/") + path
             try:
                 async with session.get(url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=8)) as r:
-                    return path, r.status, title, desc, sev
+                    status = r.status
+                    if status == 200:
+                        content_type = r.headers.get("Content-Type", "")
+                        # Read a small sample to verify content is actually the sensitive file
+                        body_sample = await r.content.read(512)
+                        body_text = body_sample.decode("utf-8", errors="replace")
+
+                        # If the response is HTML it's almost certainly a catch-all page, not the real file
+                        if "text/html" in content_type or body_text.lstrip().startswith(("<", "<!doctype", "<!DOCTYPE")):
+                            return path, 0, title, desc, sev
+
+                        # For .env files specifically, require key=value pattern
+                        if path.startswith("/.env") or path.endswith(".env"):
+                            import re
+                            if not re.search(r'^[A-Z_][A-Z0-9_]*\s*=', body_text, re.MULTILINE | re.IGNORECASE):
+                                return path, 0, title, desc, sev
+
+                    return path, status, title, desc, sev
             except Exception:
                 return path, 0, title, desc, sev
 
